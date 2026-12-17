@@ -6,11 +6,13 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 
+import liblinear.SafeLibLINEAR;
 import mulan.classifier.MultiLabelOutput;
 import mulan.core.MulanException;
 import mulan.data.MultiLabelInstances;
@@ -57,6 +59,7 @@ import weka.classifiers.trees.J48;
 import weka.classifiers.trees.RandomForest;
 import weka.classifiers.trees.REPTree;
 import weka.classifiers.trees.RandomTree;
+import weka.classifiers.functions.LibLINEAR;
 import weka.core.Instances;
 
 /**
@@ -70,46 +73,95 @@ public class Utils {
 	/**
 	 * Get the corresponding learner given its name or full className
 	 * 
-	 * @param baseLearnerType String defining the single-label base learner used. It could be any of predefined learner or full java class name.
+	 * @param baseLearnerType String defining the single-label base learner used. It
+	 *                        could be any of predefined learner or full java class
+	 *                        name.
 	 * @return Classifier object
 	 */
 	public static Classifier getBaseLearner(String baseLearnerType) {
 		Classifier learner = null;
-		
-		//J48, predefined
-		if(baseLearnerType.equalsIgnoreCase("J48")) {
+
+		// J48, predefined
+		if (baseLearnerType.equalsIgnoreCase("J48")) {
 			learner = new J48();
 		}
-		//Random Forest
-		else if(baseLearnerType.equalsIgnoreCase("RF")) {
+		// Random Forest
+		else if (baseLearnerType.equalsIgnoreCase("RF")) {
 			RandomForest rf = new RandomForest();
 
-			//https://waikato.github.io/weka-wiki/use_weka_in_your_java_code/
+			// https://waikato.github.io/weka-wiki/use_weka_in_your_java_code/
+
 			/*
-			String[] options = new String[2];
-			options[0] = "-I";
-			options[1] = "500";
-			try {
-				rf.setOptions(options);
-			} catch (Exception e) {
-				// TODO Auto-generated catch block
+			 * String[] options = new String[6]; options[0] = "-I"; options[1] = "50";
+			 * options[2] = "-K"; options[3] = "10000"; options[4] = "-num-slots";
+			 * options[5] = "4";
+			 * 
+			 * try { rf.setOptions(options); } catch (Exception e) { // TODO Auto-generated
+			 * catch block e.printStackTrace(); }
+			 */
+			learner = rf;
+
+			// System.out.println("Usando RandomForest with Options: " +
+			// Arrays.toString(rf.getOptions()));
+			// System.out.println(rf.toString());
+
+		}
+		// Logistic Regression
+		else if (baseLearnerType.equalsIgnoreCase("LR")) {
+
+			SafeLibLINEAR lr = new SafeLibLINEAR();
+
+			
+			String[] options = new String[11]; 
+			options[0] = "-S"; 
+			options[1] = "0";
+			options[2] = "-C"; 
+			options[3] = "1.0";
+			options[4] = "-E"; 
+			options[5] = "0.001";
+			options[6] = "-B"; 
+			options[7] = "1.0";
+			options[8] = "-I"; 
+			options[9] = "1000";
+			options[10] = "-P";
+			
+			try { 
+				lr.setOptions(options); 
+			}catch (Exception e) {
 				e.printStackTrace();
 			}
-			*/
-			learner = rf;
+			 
+
+			/*
+			 * Logistic lr = new Logistic();
+			 * 
+			 * 
+			 * //https://waikato.github.io/weka-wiki/use_weka_in_your_java_code/
+			 * 
+			 * String[] options = new String[4]; options[0] = "-M"; options[1] = "100";
+			 * options[2] = "-R"; options[3] = "1";
+			 * 
+			 * try { lr.setOptions(options); } catch (Exception e) { // TODO Auto-generated
+			 * catch block e.printStackTrace(); }
+			 */
+			learner = lr;
+
+			System.out.println("Usando Logistic with Options: " + Arrays.toString(lr.getOptions()));
+			System.out.println(lr.toString());
+
 		}
-		//Random Tree, predefined
-		else if(baseLearnerType.equalsIgnoreCase("RT")) {
+
+		// Random Tree, predefined
+		else if (baseLearnerType.equalsIgnoreCase("RT")) {
 			learner = new RandomTree();
 		}
-		//SMO, predefined
-		else if(baseLearnerType.equalsIgnoreCase("SMO")) {
+		// SMO, predefined
+		else if (baseLearnerType.equalsIgnoreCase("SMO")) {
 			learner = new SMO();
-		}
-		else if(baseLearnerType.equalsIgnoreCase("REPTree")) {
+		} else if (baseLearnerType.equalsIgnoreCase("REPTree")) {
 			learner = new REPTree();
 		}
-		//Use class name to create learner
+		// Use class name to create learner
 		else {
 			Class<?> classDefinition = null;
 			try {
@@ -123,10 +175,10 @@ public class Utils {
 				e.printStackTrace();
 			}
 		}
-		
+
 		return learner;
 	}
-	
+
 	/**
 	 * Prepare the measures to evaluate classification methods
 	 * 
@@ -136,307 +188,303 @@ public class Utils {
 	protected static List<Measure> prepareMeasuresClassification(MultiLabelInstances mlTrainData) {
 		List<Measure> measures = new ArrayList<Measure>();
 
-        int numOfLabels = mlTrainData.getNumLabels();
+		int numOfLabels = mlTrainData.getNumLabels();
 
-        // add example-based measures
-        measures.add(new HammingLoss());
-        measures.add(new AdjHammingLoss());
-        measures.add(new SubsetAccuracy());
-        measures.add(new ExampleBasedPrecision());
-        measures.add(new ExampleBasedRecall());
-        measures.add(new ExampleBasedFMeasure());
-        measures.add(new ExampleBasedAccuracy());
-        measures.add(new ExampleBasedSpecificity());
+		// add example-based measures
+		measures.add(new HammingLoss());
+		measures.add(new AdjHammingLoss());
+		measures.add(new SubsetAccuracy());
+		measures.add(new ExampleBasedPrecision());
+		measures.add(new ExampleBasedRecall());
+		measures.add(new ExampleBasedFMeasure());
+		measures.add(new ExampleBasedAccuracy());
+		measures.add(new ExampleBasedSpecificity());
 
-        // add label-based measures
-        measures.add(new MicroPrecision(numOfLabels));
-        measures.add(new MicroRecall(numOfLabels));
-        measures.add(new MicroFMeasure(numOfLabels));
-        measures.add(new MicroSpecificity(numOfLabels));
-        measures.add(new MacroPrecision(numOfLabels));
-        measures.add(new MacroRecall(numOfLabels));
-        measures.add(new MacroFMeasure(numOfLabels));
-        measures.add(new MacroSpecificity(numOfLabels));
+		// add label-based measures
+		measures.add(new MicroPrecision(numOfLabels));
+		measures.add(new MicroRecall(numOfLabels));
+		measures.add(new MicroFMeasure(numOfLabels));
+		measures.add(new MicroSpecificity(numOfLabels));
+		measures.add(new MacroPrecision(numOfLabels));
+		measures.add(new MacroRecall(numOfLabels));
+		measures.add(new MacroFMeasure(numOfLabels));
+		measures.add(new MacroSpecificity(numOfLabels));
 
-        // add ranking based measures
-        measures.add(new AveragePrecision());
-        measures.add(new Coverage());
-        measures.add(new OneError());
-        measures.add(new IsError());
-        measures.add(new ErrorSetSize());
-        measures.add(new RankingLoss());
+		// add ranking based measures
+		measures.add(new AveragePrecision());
+		measures.add(new Coverage());
+		measures.add(new OneError());
+		measures.add(new IsError());
+		measures.add(new ErrorSetSize());
+		measures.add(new RankingLoss());
 
-        // add confidence measures if applicable
-        measures.add(new MeanAveragePrecision(numOfLabels));
-        measures.add(new GeometricMeanAveragePrecision(numOfLabels));
-        //measures.add(new MicroAUC(numOfLabels));
-        //measures.add(new MacroAUC(numOfLabels));
+		// add confidence measures if applicable
+		measures.add(new MeanAveragePrecision(numOfLabels));
+		measures.add(new GeometricMeanAveragePrecision(numOfLabels));
+		// measures.add(new MicroAUC(numOfLabels));
+		// measures.add(new MacroAUC(numOfLabels));
 
-        return measures;
+		return measures;
 	}
-	
+
 	/**
 	 * Prepare the measures to evaluate regression methods
 	 * 
 	 * @param mlTrainData Training data
-	 * @param mlTestData Test data
+	 * @param mlTestData  Test data
 	 * @return List of measures for multi-target regression
 	 */
-	protected static List<Measure> prepareMeasuresRegression(MultiLabelInstances mlTrainData, MultiLabelInstances mlTestData) {
-        List<Measure> measures = new ArrayList<Measure>();
+	protected static List<Measure> prepareMeasuresRegression(MultiLabelInstances mlTrainData,
+			MultiLabelInstances mlTestData) {
+		List<Measure> measures = new ArrayList<Measure>();
 
-        int numOfLabels = mlTrainData.getNumLabels();
-        measures.add(new MacroMAE(numOfLabels));
-        measures.add(new MacroRMSE(numOfLabels));
-        measures.add(new MacroRelMAE(mlTrainData, mlTestData));
-        measures.add(new MacroRelRMSE(mlTrainData, mlTestData));
-        
-        measures.add(new MacroMaxAE(numOfLabels));
-        measures.add(new MacroRMaxSE(numOfLabels));
-        
-        measures.add(new ExampleBasedRMaxSE());
+		int numOfLabels = mlTrainData.getNumLabels();
+		measures.add(new MacroMAE(numOfLabels));
+		measures.add(new MacroRMSE(numOfLabels));
+		measures.add(new MacroRelMAE(mlTrainData, mlTestData));
+		measures.add(new MacroRelRMSE(mlTrainData, mlTestData));
 
-        return measures;
-    }
-	
+		measures.add(new MacroMaxAE(numOfLabels));
+		measures.add(new MacroRMaxSE(numOfLabels));
+
+		measures.add(new ExampleBasedRMaxSE());
+
+		return measures;
+	}
+
 	/**
 	 * Print header for CSV results file
 	 * 
-	 * @param oFilename Output filename
-	 * @param measures List of measures
-	 * @param mlData Multi-label dataset (to obtain labelNames if corresponds)
-	 * @param reportMacro Flag to determine if macro measures for each label are reported
+	 * @param oFilename   Output filename
+	 * @param measures    List of measures
+	 * @param mlData      Multi-label dataset (to obtain labelNames if corresponds)
+	 * @param reportMacro Flag to determine if macro measures for each label are
+	 *                    reported
 	 */
-	protected static void printHeader(String oFilename, List<Measure> measures, MultiLabelInstances mlData, boolean reportMacro){
+	protected static void printHeader(String oFilename, List<Measure> measures, MultiLabelInstances mlData,
+			boolean reportMacro) {
 		PrintWriter pw = null;
 		try {
-			//Create PrintWriter
+			// Create PrintWriter
 			pw = new PrintWriter(new FileWriter(oFilename, true));
 
-			//Data name
+			// Data name
 			pw.print("Dataset" + ";");
 
-			//For each measure
-			for(Measure m : measures)
-	        {
-	        	//Print name
-	        	pw.print(m.getName() + ";");
+			// For each measure
+			for (Measure m : measures) {
+				// Print name
+				pw.print(m.getName() + ";");
 
-	        	//If it is a macro measure, and reportMacro flag is true, print them
-	        	if((reportMacro) && (m.getClass().getName().contains("Macro")))
-	        	{
-	        		for(int l=0; l<mlData.getNumLabels(); l++)
-	        		{
-	        			pw.print(m.getName() + " - " + mlData.getLabelNames()[l] + ";");
-	                }
-	            }
-	        }
+				// If it is a macro measure, and reportMacro flag is true, print them
+				if ((reportMacro) && (m.getClass().getName().contains("Macro"))) {
+					for (int l = 0; l < mlData.getNumLabels(); l++) {
+						pw.print(m.getName() + " - " + mlData.getLabelNames()[l] + ";");
+					}
+				}
+			}
 
-	        //Execution time
-	        pw.print("Execution time (ms): ");
-	        pw.println();
+			// Execution time
+			pw.print("Execution time (ms): ");
+			pw.println();
 
-	        //Close pw
-	        pw.close();
+			// Close pw
+			pw.close();
 		} catch (FileNotFoundException e) {
 			e.printStackTrace();
 		} catch (IOException e) {
 			e.printStackTrace();
 		}
 	}
-	
+
 	/**
 	 * Print the results in CSV file
 	 * 
-	 * @param oFilename Output filename
-	 * @param results Results over test set
-	 * @param total_time Runtime
-	 * @param dataset Dataset name
-	 * @param algorithm Algorithm name
-	 * @param mlData Multi-label dataset (to obtain labelNames if corresponds)
-	 * @param reportMacro Flag to determine if macro measures for each label are reported
+	 * @param oFilename   Output filename
+	 * @param results     Results over test set
+	 * @param total_time  Runtime
+	 * @param dataset     Dataset name
+	 * @param algorithm   Algorithm name
+	 * @param mlData      Multi-label dataset (to obtain labelNames if corresponds)
+	 * @param reportMacro Flag to determine if macro measures for each label are
+	 *                    reported
 	 */
-	protected static void printResults(String oFilename, Evaluation results, long total_time, String dataset, String algorithm, MultiLabelInstances mlData, boolean reportMacro) {
+	protected static void printResults(String oFilename, Evaluation results, long total_time, String dataset,
+			String algorithm, MultiLabelInstances mlData, boolean reportMacro) {
 		PrintWriter pw = null;
 
 		try {
 			pw = new PrintWriter(new FileWriter(oFilename, true));
 
-			//Get dataset name and print it
-			String [] p = dataset.split("\\/");
-			String datasetName = p[p.length-1].split("\\.")[0];                   
+			// Get dataset name and print it
+			String[] p = dataset.split("\\/");
+			String datasetName = p[p.length - 1].split("\\.")[0];
 			pw.print(algorithm + "_" + datasetName + ";");
 
-	        //Print measure values
-	        for(Measure m : results.getMeasures())
-	        {
-	        	pw.print(m.getValue() + ";");
-	        	if((reportMacro) && (m.getClass().getName().contains("Macro")))
-	     	   	{
-	     	   		for(int l=0; l<mlData.getNumLabels(); l++)
-	     	   		{
-	     	   			pw.print(((MacroAverageMeasure) m).getValue(l) + ";");
-	     	   		}
-	            }
-	        }
+			// Print measure values
+			for (Measure m : results.getMeasures()) {
+				pw.print(m.getValue() + ";");
+				if ((reportMacro) && (m.getClass().getName().contains("Macro"))) {
+					for (int l = 0; l < mlData.getNumLabels(); l++) {
+						pw.print(((MacroAverageMeasure) m).getValue(l) + ";");
+					}
+				}
+			}
 
-	        //Print runtime
-	        pw.print(total_time + ";");
-	        pw.println();
+			// Print runtime
+			pw.print(total_time + ";");
+			pw.println();
 
-	        //Close pw
-	        pw.close();
-		} catch(Exception e) {
+			// Close pw
+			pw.close();
+		} catch (Exception e) {
 			e.printStackTrace();
-		}         
+		}
 	}
-	
+
 	/**
 	 * Print the results (cross-validation means) in CSV file
 	 * 
-	 * @param oFilename Output filename
-	 * @param measures List of measures
-	 * @param mResults Results of cross-validation
-	 * @param total_time Runtime
-	 * @param dataset Dataset name
-	 * @param algorithm Algorithm name
-	 * @param mlData Multi-label dataset (to obtain labelNames if corresponds)
-	 * @param reportMacro Flag to determine if macro measures for each label are reported
+	 * @param oFilename   Output filename
+	 * @param measures    List of measures
+	 * @param mResults    Results of cross-validation
+	 * @param total_time  Runtime
+	 * @param dataset     Dataset name
+	 * @param algorithm   Algorithm name
+	 * @param mlData      Multi-label dataset (to obtain labelNames if corresponds)
+	 * @param reportMacro Flag to determine if macro measures for each label are
+	 *                    reported
 	 */
-	protected static void printResultsCV(String oFilename, List<Measure> measures, MultipleEvaluation mResults, long total_time, String dataset, String algorithm, MultiLabelInstances mlData, boolean reportMacro) {
+	protected static void printResultsCV(String oFilename, List<Measure> measures, MultipleEvaluation mResults,
+			long total_time, String dataset, String algorithm, MultiLabelInstances mlData, boolean reportMacro) {
 		PrintWriter pw = null;
 
 		try {
 			pw = new PrintWriter(new FileWriter(oFilename, true));
 
-			//Get dataset name and print it
-			String [] p = dataset.split("\\/");
-			String datasetName = p[p.length-1].split("\\.")[0];                   
+			// Get dataset name and print it
+			String[] p = dataset.split("\\/");
+			String datasetName = p[p.length - 1].split("\\.")[0];
 			pw.print(algorithm + "_" + datasetName + ";");
 
-			//Print measure means
-			for(Measure m : measures) {
-	        	pw.print(mResults.getMean(m.getName()) + ";");
+			// Print measure means
+			for (Measure m : measures) {
+				pw.print(mResults.getMean(m.getName()) + ";");
 
-	        	if((reportMacro) && (m.getClass().getName().contains("Macro")))
-	        	{
-	        		for(int l=0; l<mlData.getNumLabels(); l++)
-	     	   		{
-	     	   			try {
-	     	   				pw.print(mResults.getMean(m.getName(), l) + ";");
-	     	   			} catch (MulanException e) {
+				if ((reportMacro) && (m.getClass().getName().contains("Macro"))) {
+					for (int l = 0; l < mlData.getNumLabels(); l++) {
+						try {
+							pw.print(mResults.getMean(m.getName(), l) + ";");
+						} catch (MulanException e) {
 							e.printStackTrace();
 						}
-	     	   		}
-	            }
-	        }
+					}
+				}
+			}
 
-	        //Print runtime
-	        pw.print(total_time + ";");
-	        pw.println();
-	        
-	        //Close pw
-	        pw.close();
-		} catch(Exception e) {
+			// Print runtime
+			pw.print(total_time + ";");
+			pw.println();
+
+			// Close pw
+			pw.close();
+		} catch (Exception e) {
 			e.printStackTrace();
-		}   
+		}
 	}
-	
+
 	/**
 	 * Get the labels predicted by Clus
 	 * 
 	 * @param nInstances Number of instances
-	 * @param nLabels Number of labels
+	 * @param nLabels    Number of labels
 	 * @return LabelMatrix object with predicted labels
 	 * @throws FileNotFoundException Exception
-	 * @throws IOException Exception
+	 * @throws IOException           Exception
 	 */
-	public static LabelMatrix getLabelsClus(int nInstances, int nLabels) throws FileNotFoundException, IOException{
+	public static LabelMatrix getLabelsClus(int nInstances, int nLabels) throws FileNotFoundException, IOException {
 		LabelMatrix lm = new LabelMatrix(nInstances, nLabels);
-		
+
 		Instances inst = new Instances(new FileReader("libs/Clus.jardata-train.test.pred.arff"));
-		
-		for(int i=0; i<nInstances; i++){
-			for(int l=0; l<nLabels; l++){
-				int v = (int)inst.get(i).value(l);
-				
-				if(v == 1){
+
+		for (int i = 0; i < nInstances; i++) {
+			for (int l = 0; l < nLabels; l++) {
+				int v = (int) inst.get(i).value(l);
+
+				if (v == 1) {
 					lm.realLabels[i][l] = 0;
-				}
-				else{
+				} else {
 					lm.realLabels[i][l] = 1;
 				}
-				
-				v = (int)inst.get(i).value(l+nLabels);
-				
-				if(v == 1){
+
+				v = (int) inst.get(i).value(l + nLabels);
+
+				if (v == 1) {
 					lm.predLabels[i][l] = 0;
-				}
-				else{
+				} else {
 					lm.predLabels[i][l] = 1;
 				}
 			}
 		}
-		
+
 		return lm;
 	}
-	
+
 	/**
-	 * Evaluate predictions 
+	 * Evaluate predictions
 	 * 
-	 * @param groundTruth True labels
+	 * @param groundTruth     True labels
 	 * @param predictedLabels Predicted labels
-	 * @param measures List of measures
+	 * @param measures        List of measures
 	 * @return Evaluation object
 	 * @throws Exception Exception
 	 */
-	public static Evaluation evaluate(int [][] groundTruth, int [][] predictedLabels, List<Measure> measures) throws Exception {
-		
-	        // reset measures
-	        for (Measure m : measures) {
-	            m.reset();
-	        }
+	public static Evaluation evaluate(int[][] groundTruth, int[][] predictedLabels, List<Measure> measures)
+			throws Exception {
 
-	        int numLabels = groundTruth[0].length;
-	        Set<Measure> failed = new HashSet<Measure>();
-	        int numInstances = groundTruth.length;
-	        for (int i = 0; i < numInstances; i++) {
-	            
-	            boolean [] predBool = new boolean[numLabels];
-	            boolean [] realBool = new boolean[numLabels];
-	            
-	            for(int j=0; j<numLabels; j++){
-	            	if(predictedLabels[i][j] == 1){
-	            		predBool[j] = true;
-	            	}
-	            	else{
-	            		predBool[j] = false;
-	            	}
-	            	
-	            	if(groundTruth[i][j] == 1){
-	            		realBool[j] = true;
-	            	}
-	            	else{
-	            		realBool[j] = false;
-	            	}
-	            }
-	            
-	            MultiLabelOutput output2 = new MultiLabelOutput(predBool);
-	            GroundTruth truth2 = new GroundTruth(realBool);
+		// reset measures
+		for (Measure m : measures) {
+			m.reset();
+		}
 
-	            Iterator<Measure> it = measures.iterator();
-	            while (it.hasNext()) {
-	                Measure m = it.next();
-	                if (!failed.contains(m)) {
-	                    try {
-	                        m.update(output2, truth2);
-	                    } catch (Exception ex) {
-	                        failed.add(m);
-	                    }
-	                }
-	            }
-	        }
+		int numLabels = groundTruth[0].length;
+		Set<Measure> failed = new HashSet<Measure>();
+		int numInstances = groundTruth.length;
+		for (int i = 0; i < numInstances; i++) {
 
-	        return new Evaluation(measures, null);
-	    }
+			boolean[] predBool = new boolean[numLabels];
+			boolean[] realBool = new boolean[numLabels];
+
+			for (int j = 0; j < numLabels; j++) {
+				if (predictedLabels[i][j] == 1) {
+					predBool[j] = true;
+				} else {
+					predBool[j] = false;
+				}
+
+				if (groundTruth[i][j] == 1) {
+					realBool[j] = true;
+				} else {
+					realBool[j] = false;
+				}
+			}
+
+			MultiLabelOutput output2 = new MultiLabelOutput(predBool);
+			GroundTruth truth2 = new GroundTruth(realBool);
+
+			Iterator<Measure> it = measures.iterator();
+			while (it.hasNext()) {
+				Measure m = it.next();
+				if (!failed.contains(m)) {
+					try {
+						m.update(output2, truth2);
+					} catch (Exception ex) {
+						failed.add(m);
+					}
+				}
+			}
+		}
+
+		return new Evaluation(measures, null);
+	}
 }
